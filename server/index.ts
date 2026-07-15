@@ -1,5 +1,6 @@
 import { stripCodeFences, ensureRenderCall } from './generator';
 import { withModelFallback } from './fallback';
+import { callAnthropicStream, collectAnthropicStream } from './stream';
 
 // 우선순위 순서. 앞 모델이 실패하면 다음 모델로 폴백한다.
 const GOOGLE_MODELS = ['gemini-3.1-flash-lite', 'gemini-3.5-flash'];
@@ -95,6 +96,7 @@ async function callAnthropic(prompt: string, apiKey: string): Promise<string> {
     .join('');
 }
 
+
 async function callGoogleModel(prompt: string, apiKey: string, model: string): Promise<string> {
   const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
 
@@ -185,6 +187,66 @@ const server = Bun.serve({
             ? await callGoogle(prompt, resolvedKey)
             : await callAnthropic(prompt, resolvedKey);
 
+        const code = ensureRenderCall(stripCodeFences(text));
+
+        return Response.json({ code }, { headers: CORS_HEADERS });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Unknown error';
+
+        if (message.includes('503')) {
+          return Response.json(
+            { error: 'API 서버가 일시적으로 과부하 상태입니다. 잠시 후 다시 시도해주세요.' },
+            { status: 503, headers: CORS_HEADERS }
+          );
+        }
+
+        if (message.includes('429')) {
+          return Response.json(
+            { error: '요청이 너무 많습니다. 잠시 후 다시 시도해주세요.' },
+            { status: 429, headers: CORS_HEADERS }
+          );
+        }
+
+        return Response.json(
+          { error: message },
+          { status: 500, headers: CORS_HEADERS }
+        );
+      }
+    }
+
+    if (req.method === 'POST' && url.pathname === '/api/generate-stream') {
+      try {
+        const { prompt, apiKey, provider = 'anthropic' } = (await req.json()) as {
+          prompt: string;
+          apiKey?: string;
+          provider?: Provider;
+        };
+
+        const resolvedKey = resolveApiKey(provider, apiKey);
+
+        if (!resolvedKey) {
+          return Response.json(
+            { error: `API key is required. Set ${provider === 'anthropic' ? 'ANTHROPIC_API_KEY' : 'GOOGLE_API_KEY'} in .env or enter it manually.` },
+            { status: 400, headers: CORS_HEADERS }
+          );
+        }
+
+        if (!prompt) {
+          return Response.json(
+            { error: 'Prompt is required' },
+            { status: 400, headers: CORS_HEADERS }
+          );
+        }
+
+        if (provider !== 'anthropic') {
+          return Response.json(
+            { error: 'Streaming is only supported for Anthropic provider' },
+            { status: 400, headers: CORS_HEADERS }
+          );
+        }
+
+        const apiResponse = await callAnthropicStream(prompt, resolvedKey, SYSTEM_PROMPT);
+        const text = await collectAnthropicStream(apiResponse);
         const code = ensureRenderCall(stripCodeFences(text));
 
         return Response.json({ code }, { headers: CORS_HEADERS });
