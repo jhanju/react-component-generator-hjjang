@@ -1,5 +1,11 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import type { GeneratedComponent, Provider } from '../types';
+import {
+  HISTORY_STORAGE_KEY,
+  trimHistory,
+  serializeHistory,
+  parseHistory,
+} from '../utils/componentHistory';
 
 interface UseComponentGeneratorReturn {
   components: GeneratedComponent[];
@@ -10,10 +16,31 @@ interface UseComponentGeneratorReturn {
   clearAll: () => void;
 }
 
+function loadInitialHistory(): GeneratedComponent[] {
+  return trimHistory(parseHistory(localStorage.getItem(HISTORY_STORAGE_KEY)));
+}
+
 export function useComponentGenerator(): UseComponentGeneratorReturn {
-  const [components, setComponents] = useState<GeneratedComponent[]>([]);
+  const [components, setComponents] = useState<GeneratedComponent[]>(loadInitialHistory);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(HISTORY_STORAGE_KEY, serializeHistory(components));
+    } catch {
+      setError('히스토리 저장에 실패했습니다. 저장 공간이 가득 찼을 수 있습니다.');
+    }
+  }, [components]);
+
+  useEffect(() => {
+    function handleStorage(e: StorageEvent) {
+      if (e.key !== HISTORY_STORAGE_KEY) return;
+      setComponents(trimHistory(parseHistory(e.newValue)));
+    }
+    window.addEventListener('storage', handleStorage);
+    return () => window.removeEventListener('storage', handleStorage);
+  }, []);
 
   const generate = useCallback(async (prompt: string, apiKey: string | undefined, provider: Provider) => {
     setIsLoading(true);
@@ -39,7 +66,7 @@ export function useComponentGenerator(): UseComponentGeneratorReturn {
         createdAt: new Date(),
       };
 
-      setComponents((prev) => [newComponent, ...prev]);
+      setComponents((prev) => trimHistory([newComponent, ...prev]));
     } catch (err) {
       const message = err instanceof Error ? err.message : 'Unknown error';
       setError(message);
