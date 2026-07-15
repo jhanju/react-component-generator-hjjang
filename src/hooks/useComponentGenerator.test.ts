@@ -116,6 +116,16 @@ describe('useComponentGenerator - localStorage 히스토리', () => {
     });
   });
 
+  it('localStorage 읽기가 실패해도 크래시하지 않고 빈 히스토리로 시작한다', () => {
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(() => {
+      throw new Error('SecurityError');
+    });
+
+    const { result } = renderHook(() => useComponentGenerator());
+
+    expect(result.current.components).toEqual([]);
+  });
+
   it('localStorage 저장이 실패하면 error 상태에 안내 메시지를 설정한다', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockGenerateResponse('const C = () => null;\nrender(<C />);')));
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {

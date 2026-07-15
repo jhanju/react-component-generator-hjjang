@@ -17,7 +17,11 @@ interface UseComponentGeneratorReturn {
 }
 
 function loadInitialHistory(): GeneratedComponent[] {
-  return trimHistory(parseHistory(localStorage.getItem(HISTORY_STORAGE_KEY)));
+  try {
+    return trimHistory(parseHistory(localStorage.getItem(HISTORY_STORAGE_KEY)));
+  } catch {
+    return [];
+  }
 }
 
 export function useComponentGenerator(): UseComponentGeneratorReturn {
