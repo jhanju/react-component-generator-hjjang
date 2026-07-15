@@ -41,6 +41,15 @@ describe('useComponentGenerator - localStorage 히스토리', () => {
     expect(result.current.components[0].createdAt).toBeInstanceOf(Date);
   });
 
+  it('마운트 시점에는 불필요하게 localStorage에 다시 쓰지 않는다', () => {
+    localStorage.setItem(HISTORY_STORAGE_KEY, JSON.stringify([makeStoredComponent()]));
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+
+    renderHook(() => useComponentGenerator());
+
+    expect(setItemSpy).not.toHaveBeenCalled();
+  });
+
   it('컴포넌트를 생성하면 localStorage에도 반영된다', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(mockGenerateResponse('const B = () => null;\nrender(<B />);')));
 

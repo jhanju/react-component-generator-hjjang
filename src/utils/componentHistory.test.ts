@@ -53,6 +53,18 @@ describe('serializeHistory / parseHistory 라운드트립', () => {
   });
 });
 
+describe('serializeHistory 자체 개수 제한', () => {
+  it(`호출부가 미리 자르지 않아도 ${MAX_HISTORY_SIZE}개까지만 직렬화한다`, () => {
+    const many = Array.from({ length: MAX_HISTORY_SIZE + 5 }, (_, i) =>
+      makeComponent({ id: `id-${i}` })
+    );
+
+    const parsed = JSON.parse(serializeHistory(many));
+
+    expect(parsed).toHaveLength(MAX_HISTORY_SIZE);
+  });
+});
+
 describe('parseHistory 방어 로직', () => {
   it('null이면 빈 배열을 반환한다', () => {
     expect(parseHistory(null)).toEqual([]);

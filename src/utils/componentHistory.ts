@@ -8,7 +8,7 @@ export function trimHistory(components: GeneratedComponent[]): GeneratedComponen
 }
 
 export function serializeHistory(components: GeneratedComponent[]): string {
-  return JSON.stringify(components);
+  return JSON.stringify(trimHistory(components));
 }
 
 function isValidComponent(value: unknown): value is GeneratedComponent {
