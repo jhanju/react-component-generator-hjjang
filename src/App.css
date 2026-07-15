@@ -344,6 +344,12 @@
   align-items: end;
 }
 
+.prompt-textarea-wrapper {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
 .prompt-textarea {
   min-height: 140px;
   padding: 14px 16px;
@@ -354,6 +360,12 @@
 }
 
 .prompt-textarea::placeholder {
+  color: var(--text-soft);
+}
+
+.prompt-char-count {
+  align-self: flex-end;
+  font-size: 0.8rem;
   color: var(--text-soft);
 }
 

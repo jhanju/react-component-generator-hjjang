@@ -1,5 +1,62 @@
 {
   "enabledPlugins": {
     "frontend-design@claude-plugins-official": true
+  },
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.*)",
+      "Read(**/.env)",
+      "Read(**/.env.*)",
+      "Read(**/credentials)",
+      "Read(**/credentials.*)",
+      "Read(**/*.pem)",
+      "Read(**/*.key)",
+      "Read(**/id_rsa)",
+      "Read(**/id_rsa.*)",
+      "Read(**/id_ed25519)",
+      "Read(**/id_ed25519.*)",
+      "Read(**/secrets.*)",
+      "Grep(./.env)",
+      "Grep(./.env.*)",
+      "Grep(**/.env)",
+      "Grep(**/.env.*)",
+      "Grep(**/credentials)",
+      "Grep(**/credentials.*)",
+      "Grep(**/*.pem)",
+      "Grep(**/*.key)",
+      "Grep(**/id_rsa)",
+      "Grep(**/id_rsa.*)",
+      "Grep(**/id_ed25519)",
+      "Grep(**/id_ed25519.*)",
+      "Grep(**/secrets.*)"
+    ]
+  },
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "bash ./.claude/hooks/deny-sensitive-file-access.sh",
+            "shell": "bash",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node ./.claude/hooks/tdd-reminder.cjs",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
   }
 }

@@ -26,4 +26,15 @@ describe('PromptInput', () => {
     render(<PromptInput onGenerate={vi.fn()} isLoading={true} />);
     expect(screen.getByRole('button', { name: '생성 중...' })).toBeDisabled();
   });
+
+  it('입력창 아래에 현재 글자수를 실시간으로 보여준다', async () => {
+    const user = userEvent.setup();
+    render(<PromptInput onGenerate={vi.fn()} isLoading={false} />);
+
+    expect(screen.getByText('0자')).toBeInTheDocument();
+
+    await user.type(screen.getByRole('textbox'), '안녕하세요');
+
+    expect(screen.getByText('5자')).toBeInTheDocument();
+  });
 });

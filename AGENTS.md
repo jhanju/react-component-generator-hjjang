@@ -17,6 +17,7 @@
 - AI가 생성하는 컴포넌트 코드는 `server/index.ts`의 `SYSTEM_PROMPT`가 정의한 계약을 따른다: import 금지, TypeScript 문법 금지, 인라인 스타일만, 끝에 `render(<X />)` 호출 필수. 이 계약은 `server/generator.ts`(`stripCodeFences`, `ensureRenderCall`)와 `src/components/LivePreview.tsx`(`react-live`의 `noInline` 모드)가 서로 맞물려 있으므로, 한쪽을 바꾸면 다른 쪽도 확인한다.
 - Provider는 `anthropic`/`google` 두 종류이며 각각 별도 API 호출 함수(`callAnthropic`/`callGoogle`)와 모델 폴백 체인(`server/fallback.ts`)을 가진다. 세 번째 provider를 추가할 때는 이 패턴을 따른다.
 - 순수 로직(`generator.ts`, `fallback.ts`)과 부수효과가 있는 서버 코드(`index.ts`)를 분리한 이유는 테스트 용이성 때문이다. 새 로직을 추가할 때 가능하면 순수 함수로 분리해 테스트 가능하게 유지한다.
+- **`.env`, credentials, 개인키(`*.pem`, `*.key`, `id_rsa`, `id_ed25519` 등) 파일은 어떤 방식으로도 읽거나 내용을 출력하지 않는다.** `.claude/settings.json`의 `permissions.deny`가 `Read`/`Grep` 도구를, `.claude/hooks/deny-sensitive-file-access.sh`(PreToolUse Bash 훅)가 `cat`/`type`/`head` 등 Bash 우회를 막는다. 이 두 겹의 차단은 완벽하지 않다(동적으로 조합된 경로는 문자열 매칭으로 못 잡는다) — 즉 이 기술적 장치가 있다는 이유로 안심하지 말고, 에이전트 스스로도 이 파일들을 열람·인용·요약하려 시도하지 않는다. API 키 등 값이 필요하면 사용자에게 직접 입력을 요청한다.
 
 ## Project Context
 
